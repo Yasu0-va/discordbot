@@ -70,7 +70,12 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
         <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
           {PRICING_TIERS.map((tier, idx) => {
             const isStudio = tier.id === 'studio';
-            const price = billing === 'annual' ? tier.annualPrice : tier.monthlyPrice;
+            const price =
+              isStudio && billing === 'annual'
+                ? '$25'
+                : billing === 'annual'
+                ? tier.annualPrice
+                : tier.monthlyPrice;
 
             return (
               <motion.div
@@ -93,7 +98,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                         isStudio ? 'text-neutral-700' : 'text-neutral-400'
                       }`}
                     >
-                      {tier.unit}
+                      {isStudio && billing === 'annual' ? 'per server annually' : tier.unit}
                     </span>
                   </div>
 
@@ -124,7 +129,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                           isStudio ? 'text-neutral-600' : 'text-neutral-400'
                         }`}
                       >
-                        {billing === 'annual' ? 'billed annually ($24.99/yr)' : 'billed monthly'}
+                        {billing === 'annual' ? '/ year (billed annually)' : '/ month (billed monthly)'}
                       </span>
                     )}
                   </div>
@@ -189,7 +194,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                     onClick={() => setOpenFaqIndex(isOpen ? null : index)}
                     className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer group focus-visible:outline-2 focus-visible:outline-white"
                   >
-                    <span className="text-base font-medium text-white group-hover:text-neutral-200">
+                    <span className="text-base font-medium text-white group-hover:text-neutral-200 transition-colors">
                       {faq.question}
                     </span>
                     <ChevronDown
@@ -207,7 +212,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                         transition={{ duration: 0.22, ease: EASE_EXPO }}
                         className="overflow-hidden"
                       >
-                        <p className="pb-5 text-sm text-neutral-300 leading-relaxed pr-8">
+                        <p className="pb-5 text-sm text-neutral-300 leading-relaxed max-w-2xl">
                           {faq.answer}
                         </p>
                       </motion.div>

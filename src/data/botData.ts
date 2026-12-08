@@ -10,7 +10,7 @@ export interface BotIdentity {
 export const DEFAULT_BOT_IDENTITY: BotIdentity = {
   name: 'white eyes',
   clientId: '1579545688025600112',
-  supportInvite: 'discord.gg/YOUR_INVITE_CODE',
+  supportInvite: 'discord.gg/s5uCJnKACa',
   tagline:
     'A fast, modern Discord moderation and auto-security bot built from scratch—featuring /warn, /kick, /ban, /timeout, auto anti-link & anti-spam, and /panel control.',
 };

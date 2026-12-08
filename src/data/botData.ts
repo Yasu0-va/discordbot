@@ -181,8 +181,8 @@ export const PRICING_TIERS: PricingTier[] = [
     name: 'Premium Security',
     tagline: 'Automated 24/7 protection, audit logs, welcome cards, and button panel.',
     monthlyPrice: '$2.99',
-    annualPrice: '$2.08',
-    unit: 'per server monthly ($24.99/yr)',
+    annualPrice: '$25',
+    unit: 'per server ($2.99/mo or $25/yr)',
     ctaLabel: 'Get Premium on Discord',
     features: [
       'Everything in Free Core included',

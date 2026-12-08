@@ -25,10 +25,10 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
         >
           <div>
             <p className="text-xs font-medium text-neutral-400 mb-3">
-              Simple Access
+              Simple Plans
             </p>
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white max-w-xl [text-wrap:balance]">
-              Moderation stays free. Support development only if you want to.
+              Essential moderation stays free. Upgrade for automated 24/7 security.
             </h2>
           </div>
 
@@ -40,7 +40,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
             {(
               [
                 { id: 'monthly', label: 'Monthly' },
-                { id: 'annual', label: 'Annual (Save 20%)' },
+                { id: 'annual', label: 'Annual (Save 30%)' },
               ] as const
             ).map((option) => {
               const active = billing === option.id;
@@ -124,7 +124,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                           isStudio ? 'text-neutral-600' : 'text-neutral-400'
                         }`}
                       >
-                        {billing === 'annual' ? 'billed annually ($48/yr)' : 'billed monthly'}
+                        {billing === 'annual' ? 'billed annually ($24.99/yr)' : 'billed monthly'}
                       </span>
                     )}
                   </div>
@@ -174,7 +174,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
               Common Questions
             </p>
             <h3 className="text-2xl font-bold text-white [text-wrap:balance]">
-              Launch status, commands, and permissions.
+              Plans, commands, and permissions.
             </h3>
           </div>
 
@@ -189,7 +189,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                     onClick={() => setOpenFaqIndex(isOpen ? null : index)}
                     className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer group focus-visible:outline-2 focus-visible:outline-white"
                   >
-                    <span className="text-base font-medium text-white group-hover:text-neutral-300 transition-colors">
+                    <span className="text-base font-medium text-white group-hover:text-neutral-200">
                       {faq.question}
                     </span>
                     <ChevronDown
@@ -201,12 +201,13 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.16, ease: EASE_EXPO }}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: EASE_EXPO }}
+                        className="overflow-hidden"
                       >
-                        <p className="pb-5 text-sm text-neutral-300 leading-relaxed max-w-[65ch]">
+                        <p className="pb-5 text-sm text-neutral-300 leading-relaxed pr-8">
                           {faq.answer}
                         </p>
                       </motion.div>

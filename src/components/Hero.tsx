@@ -116,7 +116,12 @@ export function Hero({ botIdentity, onOpenInvite, onOpenCustomize }: HeroProps) 
             className="lg:col-span-6 relative group"
           >
             <div className="h-full min-h-[280px] lg:min-h-[460px] border border-white/20 group-hover:border-white/50 transition-colors duration-300 bg-[#0C0C0E] overflow-hidden relative">
-              
+              <ResilientImage
+                src={heroImg}
+                alt="Monochrome architectural obsidian monolith representing white eyes precision"
+                className="w-full h-full object-cover object-center grayscale contrast-125 transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+
               {/* Crisp architectural corner brackets */}
               <span
                 aria-hidden="true"

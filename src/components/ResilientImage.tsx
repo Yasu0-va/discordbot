@@ -8,6 +8,24 @@ interface ResilientImageProps {
   fallbackTitle?: string;
 }
 
+const bundledImages = import.meta.glob('../assets/images/*', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+function resolveAssetSrc(rawSrc: string): string {
+  const fileName = rawSrc.split('/').pop();
+  if (fileName) {
+    const matchedKey = Object.keys(bundledImages).find((key) =>
+      key.endsWith(`/${fileName}`)
+    );
+    if (matchedKey) {
+      return bundledImages[matchedKey];
+    }
+  }
+  return rawSrc;
+}
+
 export function ResilientImage({
   src,
   alt,
@@ -15,6 +33,7 @@ export function ResilientImage({
   fallbackTitle = 'Monochrome Visual',
 }: ResilientImageProps) {
   const [hasError, setHasError] = useState(false);
+  const resolvedSrc = resolveAssetSrc(src);
 
   if (hasError) {
     return (
@@ -34,7 +53,7 @@ export function ResilientImage({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}

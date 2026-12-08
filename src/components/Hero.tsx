@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { BotIdentity, HERO_STATS } from '../data/botData';
 import { AnimatedNumber } from './AnimatedNumber';
 import { ResilientImage } from './ResilientImage';
+import heroImg from '../assets/images/hero_monolith_abstract_1796685087326.jpg';
 
 interface HeroProps {
   botIdentity: BotIdentity;
@@ -30,7 +31,7 @@ export function Hero({ botIdentity, onOpenInvite, onOpenCustomize }: HeroProps) 
                 <span aria-hidden="true">·</span>
                 <span>Slash Native</span>
                 <span aria-hidden="true">·</span>
-                <span>Zero Paywalled Security</span>
+                <span>24/7 Server Security</span>
               </motion.div>
 
               <motion.h1
@@ -115,12 +116,7 @@ export function Hero({ botIdentity, onOpenInvite, onOpenCustomize }: HeroProps) 
             className="lg:col-span-6 relative group"
           >
             <div className="h-full min-h-[280px] lg:min-h-[460px] border border-white/20 group-hover:border-white/50 transition-colors duration-300 bg-[#0C0C0E] overflow-hidden relative">
-              <ResilientImage
-                src="/src/assets/images/hero_monolith_abstract_1796685087326.jpg"
-                alt="Minimalist black and white geometric obsidian monolith with crisp white rim lighting"
-                fallbackTitle={`${botIdentity.name} Core Architecture`}
-                className="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-              />
+              
               {/* Crisp architectural corner brackets */}
               <span
                 aria-hidden="true"
@@ -157,16 +153,16 @@ export function Hero({ botIdentity, onOpenInvite, onOpenCustomize }: HeroProps) 
                 idx % 2 === 1 ? 'border-l border-white/15 lg:border-l-0' : ''
               }`}
             >
-              <div className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <div className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold text-white tabular-nums tracking-tight">
                 <AnimatedNumber
                   value={stat.value}
                   suffix={stat.suffix}
-                  decimals={stat.decimals ?? 0}
+                  decimals={stat.decimals}
                 />
               </div>
-              <div className="mt-1.5 text-xs sm:text-sm text-neutral-400">
+              <p className="mt-1.5 text-xs sm:text-sm text-neutral-400">
                 {stat.label}
-              </div>
+              </p>
             </div>
           ))}
         </motion.div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, X, ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BotIdentity } from '../data/botData';
+import { BotIdentity, DEFAULT_BOT_IDENTITY } from '../data/botData';
 
 interface InviteModalProps {
   isOpen: boolean;
@@ -9,6 +9,16 @@ interface InviteModalProps {
   botIdentity: BotIdentity;
   onClose: () => void;
 }
+
+type Plan = 'core' | 'monthly' | 'annual';
+
+const PLAN_OPTIONS: Array<{ key: Plan; label: string }> = [
+  { key: 'core', label: 'Core (Free)' },
+  { key: 'monthly', label: 'Monthly ($2.99/mo)' },
+  { key: 'annual', label: 'Annual ($25/yr)' },
+];
+
+const toPlan = (tier: 'core' | 'studio'): Plan => (tier === 'studio' ? 'annual' : 'core');
 
 type PermissionPreset = 'moderator' | 'logging' | 'minimal';
 
@@ -18,12 +28,12 @@ const PRESET_PERMISSIONS: Record<
 > = {
   moderator: {
     label: 'Recommended Moderator',
-    scopeBitmask: '1099511627775',
-    description: 'Moderate Members (/timeout), Kick Members (/kick), Manage Messages (/antispam), and Send Messages (/set_logs).',
+    scopeBitmask: '1099511720966',
+    description: 'Moderate Members (/timeout), Kick and Ban Members, Manage Messages (/antispam), and Send Messages (/set_logs).',
   },
   logging: {
     label: 'Moderation & Logs Only',
-    scopeBitmask: '274877917184',
+    scopeBitmask: '1099511647234',
     description: 'Moderate Members, Kick Members, and Embed Links in your configured /set_logs channel.',
   },
   minimal: {
@@ -36,7 +46,7 @@ const PRESET_PERMISSIONS: Record<
 const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: InviteModalProps) {
-  const [tier, setTier] = useState<'core' | 'studio'>(initialTier);
+  const [plan, setPlan] = useState<Plan>(toPlan(initialTier));
   const [preset, setPreset] = useState<PermissionPreset>('moderator');
   const [serverName, setServerName] = useState('');
   const [modules, setModules] = useState({
@@ -45,11 +55,9 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
     logs: true,
   });
   const [copiedUrl, setCopiedUrl] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    setTier(initialTier);
-    setSubmitted(false);
+    setPlan(toPlan(initialTier));
   }, [initialTier, isOpen]);
 
   useEffect(() => {
@@ -63,16 +71,11 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
 
   const inviteUrl = useMemo(() => {
     const bitmask = PRESET_PERMISSIONS[preset].scopeBitmask;
-    const enabled = Object.entries(modules)
-      .filter(([, v]) => v)
-      .map(([k]) => k)
-      .join(',');
-    const guildParam = serverName.trim()
-      ? `&guild_hint=${encodeURIComponent(serverName.trim())}`
-      : '';
-    const clientId = botIdentity.clientId.trim() || '12849031204912';
-    return `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(clientId)}&permissions=${bitmask}&scope=bot%20applications.commands&tier=${tier}&modules=${enabled || 'core'}${guildParam}`;
-  }, [preset, modules, tier, serverName, botIdentity.clientId]);
+    const clientId = botIdentity.clientId.trim() || DEFAULT_BOT_IDENTITY.clientId;
+    return `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(clientId)}&permissions=${bitmask}&scope=bot%20applications.commands`;
+  }, [preset, botIdentity.clientId]);
+
+  const supportUrl = `https://${(botIdentity.supportInvite.trim() || DEFAULT_BOT_IDENTITY.supportInvite).replace(/^https?:\/\//, '')}`;
 
   const handleCopyUrl = async () => {
     try {
@@ -80,14 +83,8 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 1800);
     } catch {
-      setCopiedUrl(true);
-      setTimeout(() => setCopiedUrl(false), 1800);
+      setCopiedUrl(false);
     }
-  };
-
-  const handleGenerateInvite = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
   };
 
   return (
@@ -129,36 +126,25 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
               </button>
             </div>
 
-            <form onSubmit={handleGenerateInvite} className="mt-6 space-y-6">
+            <div className="mt-6 space-y-6">
               <div>
                 <span className="block text-xs font-medium text-neutral-400 mb-2">
                   Selected plan
                 </span>
-                <div className="grid grid-cols-2 border border-white/18 bg-[#050505] p-1 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTier('core');
-                      setSubmitted(false);
-                    }}
-                    className={`py-2 px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                      tier === 'core' ? 'bg-white text-black' : 'text-neutral-300 hover:text-white'
-                    }`}
-                  >
-                    Core (Free)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTier('studio');
-                      setSubmitted(false);
-                    }}
-                    className={`py-2 px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                      tier === 'studio' ? 'bg-white text-black' : 'text-neutral-300 hover:text-white'
-                    }`}
-                  >
-                    Supporter ($4–$5/mo)
-                  </button>
+                <div className="grid grid-cols-3 border border-white/18 bg-[#050505] p-1 gap-1">
+                  {PLAN_OPTIONS.map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      aria-pressed={plan === option.key}
+                      onClick={() => setPlan(option.key)}
+                      className={`py-2 px-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        plan === option.key ? 'bg-white text-black' : 'text-neutral-300 hover:text-white'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -169,10 +155,7 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
                 <input
                   type="text"
                   value={serverName}
-                  onChange={(e) => {
-                    setServerName(e.target.value);
-                    setSubmitted(false);
-                  }}
+                  onChange={(e) => setServerName(e.target.value)}
                   placeholder="e.g. My Community Server"
                   className="w-full px-3.5 py-2.5 text-sm bg-[#050505] border border-white/18 text-white placeholder:text-neutral-600 focus:outline-none focus:border-white transition-colors"
                 />
@@ -190,10 +173,7 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
                       <button
                         key={key}
                         type="button"
-                        onClick={() => {
-                          setPreset(key);
-                          setSubmitted(false);
-                        }}
+                        onClick={() => setPreset(key)}
                         className={`w-full text-left p-3.5 border transition-colors cursor-pointer ${
                           active
                             ? 'border-white bg-white/10 text-white'
@@ -228,10 +208,7 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
                       <button
                         key={mod.key}
                         type="button"
-                        onClick={() => {
-                          setModules((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }));
-                          setSubmitted(false);
-                        }}
+                        onClick={() => setModules((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }))}
                         className={`py-2.5 px-3 text-xs font-medium border transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                           enabled
                             ? 'border-white bg-white text-black'
@@ -247,68 +224,43 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
               </div>
 
               <div className="border border-white/15 bg-[#050505] p-4 space-y-2">
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs text-neutral-400">Scoped OAuth2 authorize URL</span>
-                  <button
-                    type="button"
-                    onClick={handleCopyUrl}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-white hover:underline cursor-pointer"
-                  >
-                    {copiedUrl ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Copied link</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy link</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                <span className="block text-xs text-neutral-400">Scoped OAuth2 authorize URL</span>
                 <code className="block font-[family-name:var(--font-mono)] text-xs text-neutral-300 break-all">
                   {inviteUrl}
                 </code>
               </div>
 
-              {submitted ? (
-                <div className="border border-white bg-white text-black p-4 text-sm flex items-center justify-between gap-4">
-                  <div>
-                    <div className="font-semibold">
-                      Invite link prepared for {serverName.trim() || 'your server'}
-                    </div>
-                    <div className="text-xs text-neutral-700 mt-0.5">
-                      Copy the scoped OAuth2 URL above to authorize {botIdentity.name} in Discord.
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-4 py-2 text-xs font-semibold bg-black text-white hover:bg-neutral-800 whitespace-nowrap shrink-0 cursor-pointer"
+              <div className="space-y-3 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <a
+                    href={inviteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold bg-white text-black hover:bg-neutral-200 transition-colors min-h-[44px]"
                   >
-                    Done
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-5 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors cursor-pointer min-h-[44px]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold bg-white text-black hover:bg-neutral-200 transition-colors cursor-pointer min-h-[44px]"
-                  >
-                    <span>Generate Invite</span>
+                    <span>Add to Discord</span>
                     <ArrowUpRight className="w-4 h-4" />
-                  </button>
+                  </a>
+                  <a
+                    href={supportUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold border border-white/25 text-white hover:border-white transition-colors min-h-[44px]"
+                  >
+                    <span>Join Support Server</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
                 </div>
-              )}
-            </form>
+                <button
+                  type="button"
+                  onClick={handleCopyUrl}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-white hover:underline cursor-pointer"
+                >
+                  {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedUrl ? 'Copied link' : 'Copy OAuth2 Invite Link'}</span>
+                </button>
+              </div>
+            </div>
           </motion.div>
         </motion.div>
       )}

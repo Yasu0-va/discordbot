@@ -42,17 +42,22 @@
 
         // رسم شكل العين البيضاء
         ctx.beginPath();
-        ctx.moveTo(10, 32);
-        ctx.quadraticCurveTo(32, 12, 54, 32);
-        ctx.quadraticCurveTo(32, 52, 10, 32);
+        ctx.moveTo(8, 32);
+        ctx.quadraticCurveTo(32, 11, 56, 32);
+        ctx.quadraticCurveTo(32, 53, 8, 32);
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 4;
         ctx.stroke();
 
-        // بؤبؤ العين الأبيض
+        // رسم الهلال الأبيض داخل العين
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(32, 32, 7.5, 0, Math.PI * 2);
+        ctx.arc(31, 32, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#050505';
+        ctx.beginPath();
+        ctx.arc(35, 30, 7, 0, Math.PI * 2);
         ctx.fill();
 
         const link = document.getElementById('dynamic-favicon');

@@ -1,0 +1,445 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, Check, Copy, ShieldCheck, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+
+// ─────────────────────────────────────────────────────────────
+// ✏️ عدّل رابط PayPal.Me هنا فقط (بدون / في النهاية)
+// مثال: 'https://www.paypal.com/paypalme/mypaypalname'
+// سيُضاف المبلغ تلقائياً: .../mypaypalname/25USD
+// ─────────────────────────────────────────────────────────────
+const PAYPAL_ME_URL = 'https://www.paypal.com/paypalme/YOUR_PAYPAL_USERNAME';
+
+export type CheckoutPlan = 'monthly' | 'annual';
+
+interface CheckoutModalProps {
+  isOpen: boolean;
+  initialPlan: CheckoutPlan;
+  botName: string;
+  supportInvite: string;
+  onClose: () => void;
+}
+
+const SERVER_TYPES = [
+  'Gaming Server',
+  'Community & Chat',
+  'Store / Business',
+  'Content Creator / Streamer',
+  'Other',
+];
+
+const PLANS: Record<
+  CheckoutPlan,
+  { label: string; price: string; period: string; amount: string; note: string; badge?: string }
+> = {
+  monthly: {
+    label: 'Monthly Plan',
+    price: '$2.99',
+    period: '/ month',
+    amount: '2.99',
+    note: 'All Premium security features, billed monthly.',
+  },
+  annual: {
+    label: 'Annual Plan',
+    price: '$25',
+    period: '/ year',
+    amount: '25',
+    note: 'Same Premium features — saves about 30% vs. monthly.',
+    badge: 'Save 30%',
+  },
+};
+
+const STEPS = [
+  { id: 1, label: 'Step 1', hint: 'Details' },
+  { id: 2, label: 'Step 2', hint: 'Plan' },
+  { id: 3, label: 'Step 3', hint: 'Payment' },
+];
+
+const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+const paypalConfigured = !PAYPAL_ME_URL.includes('YOUR_');
+
+function PayPalIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
+      <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.816-5.09a.932.932 0 0 1 .923-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z" />
+    </svg>
+  );
+}
+
+export function CheckoutModal({
+  isOpen,
+  initialPlan,
+  botName,
+  supportInvite,
+  onClose,
+}: CheckoutModalProps) {
+  const [step, setStep] = useState(1);
+  const [username, setUsername] = useState('');
+  const [serverId, setServerId] = useState('');
+  const [serverType, setServerType] = useState('');
+  const [plan, setPlan] = useState<CheckoutPlan>(initialPlan);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setStep(1);
+      setPlan(initialPlan);
+      setCopied(false);
+    }
+  }, [isOpen, initialPlan]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  const cleanUsername = username.trim().replace(/^@/, '');
+  const cleanServerId = serverId.trim();
+  const serverIdValid = /^\d{17,20}$/.test(cleanServerId);
+  const step1Valid = cleanUsername.length >= 2 && serverIdValid && serverType !== '';
+
+  const selected = PLANS[plan];
+  const supportUrl = `https://${supportInvite.trim().replace(/^https?:\/\//, '')}`;
+  const paypalUrl = `${PAYPAL_ME_URL}/${selected.amount}USD`;
+
+  const summaryText = useMemo(
+    () =>
+      [
+        `${botName} Premium order`,
+        `Discord Username: ${cleanUsername}`,
+        `Server ID: ${cleanServerId}`,
+        `Server type: ${serverType}`,
+        `Plan: ${selected.label} (${selected.price} ${selected.period})`,
+      ].join('\n'),
+    [botName, cleanUsername, cleanServerId, serverType, selected]
+  );
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const inputClass =
+    'w-full px-3.5 py-2.5 text-sm bg-[#050505] border border-white/18 text-white placeholder:text-neutral-600 focus:outline-none focus:border-white transition-colors';
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="checkout-modal-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            transition={{ duration: 0.2, ease: EASE_EXPO }}
+            className="w-full max-w-xl bg-[#0A0A0C] border border-white/25 text-white p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs text-neutral-400">Secure checkout</p>
+                <h2 id="checkout-modal-title" className="text-2xl font-bold text-white mt-1">
+                  Get {botName} Premium
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Close checkout dialog"
+                onClick={onClose}
+                className="w-10 h-10 inline-flex items-center justify-center border border-white/20 text-white hover:bg-white hover:text-black transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Progress */}
+            <ol className="mt-7 flex items-start" aria-label="Checkout progress">
+              {STEPS.map((s, i) => {
+                const done = step > s.id;
+                const current = step === s.id;
+                return (
+                  <li
+                    key={s.id}
+                    aria-current={current ? 'step' : undefined}
+                    className={`flex items-start ${i < STEPS.length - 1 ? 'flex-1' : ''}`}
+                  >
+                    <div className="flex flex-col items-center gap-1.5 w-16 shrink-0">
+                      <span
+                        className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-sm font-semibold border transition-colors duration-200 ${
+                          done
+                            ? 'bg-white text-black border-white'
+                            : current
+                            ? 'border-white text-white'
+                            : 'border-white/25 text-neutral-500'
+                        }`}
+                      >
+                        {done ? <Check className="w-4 h-4" aria-label="completed" /> : s.id}
+                      </span>
+                      <span
+                        className={`text-xs font-medium ${
+                          done || current ? 'text-white' : 'text-neutral-500'
+                        }`}
+                      >
+                        {s.label}
+                      </span>
+                      <span className="text-[11px] text-neutral-500 -mt-1">{s.hint}</span>
+                    </div>
+                    {i < STEPS.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className={`flex-1 h-px mt-[18px] transition-colors duration-200 ${
+                          done ? 'bg-white' : 'bg-white/20'
+                        }`}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="mt-7 pt-6 border-t border-white/12">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={step}
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.16, ease: EASE_EXPO }}
+                >
+                  {step === 1 && (
+                    <div className="space-y-5">
+                      <label className="block">
+                        <span className="block text-xs font-medium text-neutral-400 mb-2">
+                          Discord Username
+                        </span>
+                        <input
+                          type="text"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          placeholder="e.g. yasu"
+                          autoComplete="off"
+                          className={inputClass}
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="block text-xs font-medium text-neutral-400 mb-2">
+                          Server ID
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={serverId}
+                          onChange={(e) => setServerId(e.target.value)}
+                          placeholder="e.g. 123456789012345678"
+                          autoComplete="off"
+                          aria-invalid={cleanServerId !== '' && !serverIdValid}
+                          className={inputClass}
+                        />
+                        <span
+                          className={`block mt-1.5 text-xs ${
+                            cleanServerId !== '' && !serverIdValid
+                              ? 'text-red-300'
+                              : 'text-neutral-500'
+                          }`}
+                        >
+                          {cleanServerId !== '' && !serverIdValid
+                            ? 'Server ID must be 17–20 digits.'
+                            : 'Discord → Settings → Advanced → Developer Mode, then right-click your server → Copy Server ID.'}
+                        </span>
+                      </label>
+
+                      <label className="block">
+                        <span className="block text-xs font-medium text-neutral-400 mb-2">
+                          Type of Discord Server
+                        </span>
+                        <select
+                          value={serverType}
+                          onChange={(e) => setServerType(e.target.value)}
+                          className={`${inputClass} [color-scheme:dark] cursor-pointer`}
+                        >
+                          <option value="" disabled>
+                            Select a server type
+                          </option>
+                          {SERVER_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+
+                  {step === 2 && (
+                    <div
+                      role="radiogroup"
+                      aria-label="Choose a plan"
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                    >
+                      {(Object.keys(PLANS) as CheckoutPlan[]).map((key) => {
+                        const p = PLANS[key];
+                        const active = plan === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => setPlan(key)}
+                            className={`text-left p-5 border transition-colors cursor-pointer flex flex-col gap-3 ${
+                              active
+                                ? 'bg-white text-black border-white'
+                                : 'bg-[#050505] text-white border-white/20 hover:border-white/50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-semibold">{p.label}</span>
+                              {p.badge && (
+                                <span
+                                  className={`text-[11px] font-semibold px-2 py-0.5 ${
+                                    active ? 'bg-black text-white' : 'bg-white text-black'
+                                  }`}
+                                >
+                                  {p.badge}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="font-[family-name:var(--font-display)] text-3xl font-bold tabular-nums">
+                                {p.price}
+                              </span>
+                              <span className={`text-xs ${active ? 'text-neutral-700' : 'text-neutral-400'}`}>
+                                {p.period}
+                              </span>
+                            </div>
+                            <p className={`text-xs leading-relaxed ${active ? 'text-neutral-700' : 'text-neutral-400'}`}>
+                              {p.note}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {step === 3 && (
+                    <div className="space-y-5">
+                      <dl className="border border-white/15 bg-[#050505] divide-y divide-white/10 text-sm">
+                        {[
+                          ['Discord Username', cleanUsername],
+                          ['Server ID', cleanServerId],
+                          ['Server type', serverType],
+                          ['Plan', `${selected.label} — ${selected.price} ${selected.period}`],
+                        ].map(([k, v]) => (
+                          <div key={k} className="flex items-start justify-between gap-4 px-4 py-3">
+                            <dt className="text-neutral-400 shrink-0">{k}</dt>
+                            <dd className="text-white text-right break-all">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+
+                      {paypalConfigured ? (
+                        <a
+                          href={paypalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold bg-[#FFC439] text-[#111] hover:brightness-95 transition min-h-[48px]"
+                        >
+                          <PayPalIcon className="w-5 h-5 text-[#003087]" />
+                          <span>Pay {selected.price} with PayPal</span>
+                          <ArrowUpRight className="w-4 h-4" />
+                        </a>
+                      ) : (
+                        <div className="border border-white/25 p-4 text-sm text-neutral-300">
+                          PayPal checkout isn’t available yet. Copy your order below and open a
+                          ticket in the support server to complete payment.
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={handleCopy}
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors cursor-pointer min-h-[44px]"
+                        >
+                          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          <span>{copied ? 'Order copied' : 'Copy order summary'}</span>
+                        </button>
+                        <a
+                          href={supportUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors min-h-[44px]"
+                        >
+                          <span>Send it in Support Server</span>
+                          <ArrowUpRight className="w-4 h-4" />
+                        </a>
+                      </div>
+
+                      <p className="flex items-start gap-2 text-xs text-neutral-500 leading-relaxed">
+                        <ShieldCheck className="w-4 h-4 shrink-0 mt-px" />
+                        <span>
+                          You’ll pay on PayPal’s own secure page — card details are never entered
+                          or stored on this site. After paying, paste your order summary in the
+                          support server so Premium can be activated on your server.
+                        </span>
+                      </p>
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="mt-7 flex items-center justify-between gap-3">
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setStep((s) => s - 1)}
+                  className="px-5 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors cursor-pointer min-h-[44px]"
+                >
+                  Back
+                </button>
+              ) : (
+                <span />
+              )}
+              {step < 3 ? (
+                <button
+                  type="button"
+                  disabled={step === 1 && !step1Valid}
+                  onClick={() => setStep((s) => s + 1)}
+                  className="px-8 py-2.5 text-sm font-semibold bg-white text-black hover:bg-neutral-200 transition-colors cursor-pointer min-h-[44px] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-white"
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-6 py-2.5 text-sm font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer min-h-[44px]"
+                >
+                  Close
+                </button>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

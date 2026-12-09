@@ -5,11 +5,12 @@ import { FAQ_ITEMS, PRICING_TIERS } from '../data/botData';
 
 interface PricingAndFaqProps {
   onSelectTier: (tier: 'core' | 'studio') => void;
+  onCheckout: (plan: 'monthly' | 'annual') => void;
 }
 
 const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
+export function PricingAndFaq({ onSelectTier, onCheckout }: PricingAndFaqProps) {
   const [billing, setBilling] = useState<'monthly' | 'annual'>('annual');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -153,7 +154,7 @@ export function PricingAndFaq({ onSelectTier }: PricingAndFaqProps) {
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.15 }}
-                  onClick={() => onSelectTier(tier.id)}
+                  onClick={() => (isStudio ? onCheckout(billing) : onSelectTier(tier.id))}
                   className={`mt-8 w-full py-3 px-5 text-sm font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer min-h-[44px] ${
                     isStudio
                       ? 'bg-black text-white hover:bg-neutral-800'

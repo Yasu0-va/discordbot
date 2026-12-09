@@ -29,12 +29,13 @@ const SERVER_TYPES = [
 
 const PLANS: Record<
   CheckoutPlan,
-  { label: string; price: string; period: string; amount: string; note: string; badge?: string }
+  { label: string; price: string; period: string; short: string; amount: string; note: string; badge?: string }
 > = {
   monthly: {
     label: 'Monthly Plan',
     price: '$2.99',
     period: '/ month',
+    short: '$2.99/mo',
     amount: '2.99',
     note: 'All Premium security features, billed monthly.',
   },
@@ -42,6 +43,7 @@ const PLANS: Record<
     label: 'Annual Plan',
     price: '$25',
     period: '/ year',
+    short: '$25/yr',
     amount: '25',
     note: 'Same Premium features — saves about 30% vs. monthly.',
     badge: 'Save 30%',
@@ -78,12 +80,16 @@ export function CheckoutModal({
   const [serverId, setServerId] = useState('');
   const [serverType, setServerType] = useState('');
   const [plan, setPlan] = useState<CheckoutPlan>(initialPlan);
+  const [paypalAccount, setPaypalAccount] = useState('');
+  const [txId, setTxId] = useState('');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setStep(1);
       setPlan(initialPlan);
+      setPaypalAccount('');
+      setTxId('');
       setCopied(false);
     }
   }, [isOpen, initialPlan]);
@@ -103,6 +109,11 @@ export function CheckoutModal({
   const step1Valid = cleanUsername.length >= 2 && serverIdValid && serverType !== '';
 
   const selected = PLANS[plan];
+  const cleanPaypalAccount = paypalAccount.trim();
+  const cleanTxId = txId.trim();
+  // التحقق من الدفع إلزامي فقط عندما يكون رابط PayPal مفعّلاً
+  const requireProof = paypalConfigured;
+  const proofValid = cleanPaypalAccount.length >= 3 && cleanTxId.length >= 10;
   const supportUrl = `https://${supportInvite.trim().replace(/^https?:\/\//, '')}`;
   const paypalUrl = `${PAYPAL_ME_URL}/${selected.amount}USD`;
 
@@ -112,10 +123,13 @@ export function CheckoutModal({
         `${botName} Premium order`,
         `Discord Username: ${cleanUsername}`,
         `Server ID: ${cleanServerId}`,
-        `Server type: ${serverType}`,
-        `Plan: ${selected.label} (${selected.price} ${selected.period})`,
+        `Server Type: ${serverType}`,
+        `Plan: ${selected.short}`,
+        ...(requireProof
+          ? [`PayPal Email / Name: ${cleanPaypalAccount}`, `PayPal Transaction ID: ${cleanTxId}`]
+          : []),
       ].join('\n'),
-    [botName, cleanUsername, cleanServerId, serverType, selected]
+    [botName, cleanUsername, cleanServerId, serverType, selected, requireProof, cleanPaypalAccount, cleanTxId]
   );
 
   const handleCopy = async () => {
@@ -354,6 +368,22 @@ export function CheckoutModal({
                         ))}
                       </dl>
 
+                      {paypalConfigured && (
+                        <div className="border border-white/30 bg-white/5 p-4 text-sm leading-relaxed">
+                          <p className="font-semibold text-white">
+                            Before you pay: add your Server ID to the PayPal note
+                          </p>
+                          <p className="mt-1 text-neutral-300">
+                            On PayPal’s page, write your Server ID{' '}
+                            <code className="font-[family-name:var(--font-mono)] text-white break-all">
+                              {cleanServerId}
+                            </code>{' '}
+                            in the payment note (“Add a note”). Premium is activated only after your
+                            Transaction ID is matched with PayPal’s official payment record.
+                          </p>
+                        </div>
+                      )}
+
                       {paypalConfigured ? (
                         <a
                           href={paypalUrl}
@@ -372,14 +402,58 @@ export function CheckoutModal({
                         </div>
                       )}
 
+                      {requireProof && (
+                        <div className="space-y-4 border-t border-white/12 pt-5">
+                          <p className="text-xs font-medium text-neutral-400">
+                            After paying, enter your payment details (required)
+                          </p>
+                          <label className="block">
+                            <span className="block text-xs font-medium text-neutral-400 mb-2">
+                              PayPal Email or Account Name
+                            </span>
+                            <input
+                              type="text"
+                              value={paypalAccount}
+                              onChange={(e) => setPaypalAccount(e.target.value)}
+                              placeholder="e.g. name@email.com"
+                              autoComplete="off"
+                              className={inputClass}
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="block text-xs font-medium text-neutral-400 mb-2">
+                              PayPal Transaction ID
+                            </span>
+                            <input
+                              type="text"
+                              value={txId}
+                              onChange={(e) => setTxId(e.target.value)}
+                              placeholder="e.g. 5TY05013RG002845M"
+                              autoComplete="off"
+                              className={`${inputClass} font-[family-name:var(--font-mono)]`}
+                            />
+                            <span className="block mt-1.5 text-xs text-neutral-500">
+                              Find it in your PayPal receipt email or Activity page.
+                            </span>
+                          </label>
+                        </div>
+                      )}
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button
                           type="button"
                           onClick={handleCopy}
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors cursor-pointer min-h-[44px]"
+                          disabled={requireProof && !proofValid}
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors cursor-pointer min-h-[44px] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-white/25"
                         >
                           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                          <span>{copied ? 'Order copied' : 'Copy order summary'}</span>
+                          <span>
+                            {copied
+                              ? 'Order copied'
+                              : requireProof
+                              ? 'Copy verified order'
+                              : 'Copy order summary'}
+                          </span>
                         </button>
                         <a
                           href={supportUrl}
@@ -391,6 +465,12 @@ export function CheckoutModal({
                           <ArrowUpRight className="w-4 h-4" />
                         </a>
                       </div>
+
+                      {requireProof && !proofValid && (
+                        <p className="text-xs text-neutral-500 -mt-2">
+                          Fill in both PayPal fields above to enable “Copy verified order”.
+                        </p>
+                      )}
 
                       <p className="flex items-start gap-2 text-xs text-neutral-500 leading-relaxed">
                         <ShieldCheck className="w-4 h-4 shrink-0 mt-px" />

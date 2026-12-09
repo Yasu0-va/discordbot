@@ -11,38 +11,15 @@ import { InviteModal } from './components/InviteModal';
 import { CustomizeBotModal } from './components/CustomizeBotModal';
 import { Footer } from './components/Footer';
 
-const STORAGE_KEY = 'white_eyes_bot_identity_v2';
-
 export default function App() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [selectedTier, setSelectedTier] = useState<'core' | 'studio'>('core');
 
-  const [botIdentity, setBotIdentity] = useState<BotIdentity>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<BotIdentity>;
-        return {
-          name: parsed.name?.trim() || DEFAULT_BOT_IDENTITY.name,
-          clientId: parsed.clientId?.trim() || DEFAULT_BOT_IDENTITY.clientId,
-          supportInvite: parsed.supportInvite?.trim() || DEFAULT_BOT_IDENTITY.supportInvite,
-          tagline: parsed.tagline?.trim() || DEFAULT_BOT_IDENTITY.tagline,
-        };
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return DEFAULT_BOT_IDENTITY;
-  });
+  const [botIdentity, setBotIdentity] = useState<BotIdentity>(DEFAULT_BOT_IDENTITY);
 
   useEffect(() => {
     document.title = `${botIdentity.name} — Discord Bot`;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(botIdentity));
-    } catch {
-      // ignore storage errors
-    }
   }, [botIdentity]);
 
   const handleOpenInvite = (tier: 'core' | 'studio' = 'core') => {

@@ -9,11 +9,14 @@ import { CommunitiesProof } from './components/CommunitiesProof';
 import { PricingAndFaq } from './components/PricingAndFaq';
 import { InviteModal } from './components/InviteModal';
 import { CustomizeBotModal } from './components/CustomizeBotModal';
+import { CheckoutModal, CheckoutPlan } from './components/CheckoutModal';
 import { Footer } from './components/Footer';
 
 export default function App() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlan>('annual');
   const [selectedTier, setSelectedTier] = useState<'core' | 'studio'>('core');
 
   const [botIdentity, setBotIdentity] = useState<BotIdentity>(DEFAULT_BOT_IDENTITY);
@@ -25,6 +28,12 @@ export default function App() {
   const handleOpenInvite = (tier: 'core' | 'studio' = 'core') => {
     setSelectedTier(tier);
     setInviteOpen(true);
+  };
+
+  const handleOpenCheckout = (plan: CheckoutPlan) => {
+    setInviteOpen(false);
+    setCheckoutPlan(plan);
+    setCheckoutOpen(true);
   };
 
   return (
@@ -41,7 +50,10 @@ export default function App() {
           <CommandSimulator botName={botIdentity.name} />
           <CapabilitiesBento />
           <CommunitiesProof botName={botIdentity.name} />
-          <PricingAndFaq onSelectTier={(tier) => handleOpenInvite(tier)} />
+          <PricingAndFaq
+            onSelectTier={(tier) => handleOpenInvite(tier)}
+            onCheckout={handleOpenCheckout}
+          />
         </main>
 
         <Footer
@@ -54,6 +66,15 @@ export default function App() {
           initialTier={selectedTier}
           botIdentity={botIdentity}
           onClose={() => setInviteOpen(false)}
+          onCheckout={handleOpenCheckout}
+        />
+
+        <CheckoutModal
+          isOpen={checkoutOpen}
+          initialPlan={checkoutPlan}
+          botName={botIdentity.name}
+          supportInvite={botIdentity.supportInvite}
+          onClose={() => setCheckoutOpen(false)}
         />
 
         <CustomizeBotModal

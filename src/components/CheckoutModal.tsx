@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Check, Copy, ShieldCheck, X } from 'lucide-react';
+import { ArrowUpRight, Check, CheckCircle2, Copy, ShieldCheck, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { DEFAULT_BOT_IDENTITY } from '../data/botData';
 
 // ─────────────────────────────────────────────────────────────
-// ✏️ عدّل رابط PayPal.Me هنا فقط (بدون / في النهاية)
-// مثال: 'https://www.paypal.com/paypalme/mypaypalname'
-// سيُضاف المبلغ تلقائياً: .../mypaypalname/25USD
+// ✏️ ضع رابط PayPal.Me الخاص بك هنا (بدون / في النهاية)
+// مثال: 'https://paypal.com'
 // ─────────────────────────────────────────────────────────────
-const PAYPAL_ME_URL = 'https://www.paypal.com/paypalme/YOUR_PAYPAL_USERNAME';
+const PAYPAL_ME_URL = 'https://paypal.com';
 
 export type CheckoutPlan = 'monthly' | 'annual';
 
@@ -37,7 +37,7 @@ const PLANS: Record<
     period: '/ month',
     short: '$2.99/mo',
     amount: '2.99',
-    note: 'All Premium security features, billed monthly.',
+    note: 'All 8 Premium security features, billed monthly.',
   },
   annual: {
     label: 'Annual Plan',
@@ -45,7 +45,7 @@ const PLANS: Record<
     period: '/ year',
     short: '$25/yr',
     amount: '25',
-    note: 'Same Premium features — saves about 30% vs. monthly.',
+    note: 'All 8 Premium security features — saves about 30% vs. monthly.',
     badge: 'Save 30%',
   },
 };
@@ -57,8 +57,6 @@ const STEPS = [
 ];
 
 const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
-
-const paypalConfigured = !PAYPAL_ME_URL.includes('YOUR_');
 
 function PayPalIcon({ className }: { className?: string }) {
   return (
@@ -82,6 +80,7 @@ export function CheckoutModal({
   const [plan, setPlan] = useState<CheckoutPlan>(initialPlan);
   const [paypalAccount, setPaypalAccount] = useState('');
   const [txId, setTxId] = useState('');
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -90,6 +89,7 @@ export function CheckoutModal({
       setPlan(initialPlan);
       setPaypalAccount('');
       setTxId('');
+      setPaymentConfirmed(false);
       setCopied(false);
     }
   }, [isOpen, initialPlan]);
@@ -111,25 +111,27 @@ export function CheckoutModal({
   const selected = PLANS[plan];
   const cleanPaypalAccount = paypalAccount.trim();
   const cleanTxId = txId.trim();
-  // التحقق من الدفع إلزامي فقط عندما يكون رابط PayPal مفعّلاً
-  const requireProof = paypalConfigured;
-  const proofValid = cleanPaypalAccount.length >= 3 && cleanTxId.length >= 10;
-  const supportUrl = `https://${supportInvite.trim().replace(/^https?:\/\//, '')}`;
-  const paypalUrl = `${PAYPAL_ME_URL}/${selected.amount}USD`;
+  const proofValid = cleanPaypalAccount.length >= 3 && cleanTxId.length >= 6;
+
+  const supportUrl = `https://${(supportInvite.trim() || DEFAULT_BOT_IDENTITY.supportInvite).replace(/^https?:\/\//, '')}`;
+  const botInviteUrl = `https://discord.com{encodeURIComponent(DEFAULT_BOT_IDENTITY.clientId)}&permissions=1099511720966&scope=bot%20applications.commands`;
+  const paypalUrl = PAYPAL_ME_URL.includes('YOUR_')
+    ? 'https://paypal.com'
+    : `${PAYPAL_ME_URL}/${selected.amount}USD`;
 
   const summaryText = useMemo(
     () =>
       [
-        `${botName} Premium order`,
+        `💎 ${botName} Premium Order`,
         `Discord Username: ${cleanUsername}`,
         `Server ID: ${cleanServerId}`,
         `Server Type: ${serverType}`,
         `Plan: ${selected.short}`,
-        ...(requireProof
-          ? [`PayPal Email / Name: ${cleanPaypalAccount}`, `PayPal Transaction ID: ${cleanTxId}`]
-          : []),
+        `PayPal Email / Name: ${cleanPaypalAccount}`,
+        `PayPal Transaction ID: ${cleanTxId}`,
+        `Screenshot Proof: Attached in ticket`,
       ].join('\n'),
-    [botName, cleanUsername, cleanServerId, serverType, selected, requireProof, cleanPaypalAccount, cleanTxId]
+    [botName, cleanUsername, cleanServerId, serverType, selected, cleanPaypalAccount, cleanTxId]
   );
 
   const handleCopy = async () => {
@@ -185,8 +187,8 @@ export function CheckoutModal({
             {/* Progress */}
             <ol className="mt-7 flex items-start" aria-label="Checkout progress">
               {STEPS.map((s, i) => {
-                const done = step > s.id;
-                const current = step === s.id;
+                const done = step > s.id || (s.id === 3 && paymentConfirmed);
+                const current = step === s.id && !paymentConfirmed;
                 return (
                   <li
                     key={s.id}
@@ -230,7 +232,7 @@ export function CheckoutModal({
             <div className="mt-7 pt-6 border-t border-white/12">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={step}
+                  key={`${step}-${paymentConfirmed}`}
                   initial={{ opacity: 0, x: 12 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -12 }}
@@ -352,7 +354,7 @@ export function CheckoutModal({
                     </div>
                   )}
 
-                  {step === 3 && (
+                  {step === 3 && !paymentConfirmed && (
                     <div className="space-y-5">
                       <dl className="border border-white/15 bg-[#050505] divide-y divide-white/10 text-sm">
                         {[
@@ -368,118 +370,144 @@ export function CheckoutModal({
                         ))}
                       </dl>
 
-                      {paypalConfigured && (
-                        <div className="border border-white/30 bg-white/5 p-4 text-sm leading-relaxed">
-                          <p className="font-semibold text-white">
-                            Before you pay: add your Server ID to the PayPal note
-                          </p>
-                          <p className="mt-1 text-neutral-300">
-                            On PayPal’s page, write your Server ID{' '}
-                            <code className="font-[family-name:var(--font-mono)] text-white break-all">
-                              {cleanServerId}
-                            </code>{' '}
-                            in the payment note (“Add a note”). Premium is activated only after your
-                            Transaction ID is matched with PayPal’s official payment record.
-                          </p>
-                        </div>
-                      )}
-
-                      {paypalConfigured ? (
-                        <a
-                          href={paypalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold bg-[#FFC439] text-[#111] hover:brightness-95 transition min-h-[48px]"
-                        >
-                          <PayPalIcon className="w-5 h-5 text-[#003087]" />
-                          <span>Pay {selected.price} with PayPal</span>
-                          <ArrowUpRight className="w-4 h-4" />
-                        </a>
-                      ) : (
-                        <div className="border border-white/25 p-4 text-sm text-neutral-300">
-                          PayPal checkout isn’t available yet. Copy your order below and open a
-                          ticket in the support server to complete payment.
-                        </div>
-                      )}
-
-                      {requireProof && (
-                        <div className="space-y-4 border-t border-white/12 pt-5">
-                          <p className="text-xs font-medium text-neutral-400">
-                            After paying, enter your payment details (required)
-                          </p>
-                          <label className="block">
-                            <span className="block text-xs font-medium text-neutral-400 mb-2">
-                              PayPal Email or Account Name
-                            </span>
-                            <input
-                              type="text"
-                              value={paypalAccount}
-                              onChange={(e) => setPaypalAccount(e.target.value)}
-                              placeholder="e.g. name@email.com"
-                              autoComplete="off"
-                              className={inputClass}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="block text-xs font-medium text-neutral-400 mb-2">
-                              PayPal Transaction ID
-                            </span>
-                            <input
-                              type="text"
-                              value={txId}
-                              onChange={(e) => setTxId(e.target.value)}
-                              placeholder="e.g. 5TY05013RG002845M"
-                              autoComplete="off"
-                              className={`${inputClass} font-[family-name:var(--font-mono)]`}
-                            />
-                            <span className="block mt-1.5 text-xs text-neutral-500">
-                              Find it in your PayPal receipt email or Activity page.
-                            </span>
-                          </label>
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={handleCopy}
-                          disabled={requireProof && !proofValid}
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors cursor-pointer min-h-[44px] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-white/25"
-                        >
-                          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                          <span>
-                            {copied
-                              ? 'Order copied'
-                              : requireProof
-                              ? 'Copy verified order'
-                              : 'Copy order summary'}
-                          </span>
-                        </button>
-                        <a
-                          href={supportUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors min-h-[44px]"
-                        >
-                          <span>Send it in Support Server</span>
-                          <ArrowUpRight className="w-4 h-4" />
-                        </a>
+                      <div className="border border-white/30 bg-white/5 p-4 text-sm leading-relaxed space-y-1.5">
+                        <p className="font-semibold text-white">
+                          1. Pay on PayPal & Take a Screenshot
+                        </p>
+                        <p className="text-neutral-300 text-xs leading-relaxed">
+                          Click the PayPal button below to pay{' '}
+                          <strong className="text-white">{selected.price}</strong> on PayPal’s
+                          official page (include Server ID{' '}
+                          <code className="font-[family-name:var(--font-mono)] text-white">
+                            {cleanServerId}
+                          </code>{' '}
+                          in the note), then <strong className="text-white">take a screenshot</strong>{' '}
+                          of your completed receipt.
+                        </p>
                       </div>
 
-                      {requireProof && !proofValid && (
-                        <p className="text-xs text-neutral-500 -mt-2">
-                          Fill in both PayPal fields above to enable “Copy verified order”.
+                      <a
+                        href={paypalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold bg-[#FFC439] text-[#111] hover:brightness-95 transition min-h-[48px]"
+                      >
+                        <PayPalIcon className="w-5 h-5 text-[#003087]" />
+                        <span>Pay {selected.price} with PayPal</span>
+                        <ArrowUpRight className="w-4 h-4" />
+                      </a>
+
+                      <div className="space-y-4 border-t border-white/12 pt-5">
+                        <p className="text-xs font-medium text-neutral-300">
+                          2. Confirm your payment details below to unlock your Discord links:
                         </p>
-                      )}
+                        <label className="block">
+                          <span className="block text-xs font-medium text-neutral-400 mb-2">
+                            Your PayPal Email or Account Name
+                          </span>
+                          <input
+                            type="text"
+                            value={paypalAccount}
+                            onChange={(e) => setPaypalAccount(e.target.value)}
+                            placeholder="e.g. name@email.com"
+                            autoComplete="off"
+                            className={inputClass}
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="block text-xs font-medium text-neutral-400 mb-2">
+                            PayPal Transaction ID
+                          </span>
+                          <input
+                            type="text"
+                            value={txId}
+                            onChange={(e) => setTxId(e.target.value)}
+                            placeholder="e.g. 5TY05013RG002845M"
+                            autoComplete="off"
+                            className={`${inputClass} font-[family-name:var(--font-mono)]`}
+                          />
+                          <span className="block mt-1.5 text-xs text-neutral-500">
+                            Found on your PayPal receipt screenshot or Activity page.
+                          </span>
+                        </label>
+
+                        <button
+                          type="button"
+                          disabled={!proofValid}
+                          onClick={() => setPaymentConfirmed(true)}
+                          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold bg-white text-black hover:bg-neutral-200 transition-colors cursor-pointer min-h-[46px] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-white"
+                        >
+                          <Check className="w-4 h-4" />
+                          <span>I Have Paid — Confirm & Show My Links</span>
+                        </button>
+                      </div>
 
                       <p className="flex items-start gap-2 text-xs text-neutral-500 leading-relaxed">
                         <ShieldCheck className="w-4 h-4 shrink-0 mt-px" />
                         <span>
                           You’ll pay on PayPal’s own secure page — card details are never entered
-                          or stored on this site. After paying, paste your order summary in the
-                          support server so Premium can be activated on your server.
+                          or stored on this site.
                         </span>
                       </p>
+                    </div>
+                  )}
+
+                  {step === 3 && paymentConfirmed && (
+                    <div className="space-y-5">
+                      <div className="border border-emerald-400/40 bg-emerald-500/10 p-4 space-y-1.5">
+                        <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm">
+                          <CheckCircle2 className="w-5 h-5 shrink-0" />
+                          <span>Payment Confirmed — Complete Your 2 Final Steps!</span>
+                        </div>
+                        <p className="text-xs text-neutral-200 leading-relaxed">
+                          Copy your order summary below, join our Support Server, and send both the{' '}
+                          <strong>order summary</strong> and your{' '}
+                          <strong>PayPal payment screenshot</strong> in a ticket so we activate
+                          Premium on Server ID{' '}
+                          <code className="font-[family-name:var(--font-mono)] text-white">
+                            {cleanServerId}
+                          </code>
+                          .
+                        </p>
+                      </div>
+
+                      <div className="border border-white/15 bg-[#050505] p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium text-neutral-400">Your Verified Order Summary</span>
+                          <button
+                            type="button"
+                            onClick={handleCopy}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:underline cursor-pointer"
+                          >
+                            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                            <span>{copied ? 'Copied!' : 'Copy Summary'}</span>
+                          </button>
+                        </div>
+                        <pre className="font-[family-name:var(--font-mono)] text-xs text-neutral-200 whitespace-pre-wrap break-all">
+                          {summaryText}
+                        </pre>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <a
+                          href={supportUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-white text-black hover:bg-neutral-200 transition-colors min-h-[46px]"
+                        >
+                          <span>1. Open Support Server</span>
+                          <ArrowUpRight className="w-4 h-4" />
+                        </a>
+                        <a
+                          href={botInviteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold border border-white text-white hover:bg-white hover:text-black transition-colors min-h-[46px]"
+                        >
+                          <span>2. Add {botName} to Server</span>
+                          <ArrowUpRight className="w-4 h-4" />
+                        </a>
+                      </div>
                     </div>
                   )}
                 </motion.div>
@@ -490,7 +518,13 @@ export function CheckoutModal({
               {step > 1 ? (
                 <button
                   type="button"
-                  onClick={() => setStep((s) => s - 1)}
+                  onClick={() => {
+                    if (paymentConfirmed) {
+                      setPaymentConfirmed(false);
+                    } else {
+                      setStep((s) => s - 1);
+                    }
+                  }}
                   className="px-5 py-2.5 text-sm font-medium border border-white/25 text-white hover:border-white transition-colors cursor-pointer min-h-[44px]"
                 >
                   Back

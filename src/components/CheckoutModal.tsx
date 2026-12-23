@@ -141,7 +141,12 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose }: Invit
   const inviteUrl = useMemo(() => {
     const bitmask = PRESET_PERMISSIONS[preset].scopeBitmask;
     const clientId = botIdentity.clientId.trim() || DEFAULT_BOT_IDENTITY.clientId;
-    return `https://discord.com{encodeURIComponent(clientId)}&permissions=${bitmask}&scope=bot%20applications.commands`;
+    const url = new URL('https://discord.com');
+    url.pathname = '/oauth2/authorize';
+    url.searchParams.set('client_id', clientId);
+    url.searchParams.set('permissions', bitmask);
+    url.searchParams.set('scope', 'bot applications.commands');
+    return url.toString();
   }, [preset, botIdentity.clientId]);
 
   const supportUrl = `https://${(botIdentity.supportInvite.trim() || DEFAULT_BOT_IDENTITY.supportInvite).replace(/^https?:\/\//, '')}`;

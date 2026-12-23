@@ -12,7 +12,7 @@ export const DEFAULT_BOT_IDENTITY: BotIdentity = {
   clientId: '1579545688025600112',
   supportInvite: 'discord.gg/s5uCJnKACa',
   tagline:
-    'A fast, modern Discord moderation and auto-security bot built from scratch—featuring /warn, /kick, /ban, /timeout, auto anti-link & anti-spam, and /panel control.',
+    'A fast, modern Discord moderation and auto-security bot built from scratch—featuring 21 slash tools including /warn, /kick, /ban, /slowmode, /badwords, /lock, auto anti-link & anti-spam, and /panel control.',
 };
 
 export interface CommandParam {
@@ -48,9 +48,9 @@ export const HERO_STATS: Array<{
   decimals?: number;
   label: string;
 }> = [
-  { value: 15, suffix: '', label: 'Slash commands included' },
-  { value: 10, suffix: '', label: 'Free moderation tools' },
-  { value: 5, suffix: '', label: 'Premium security tools' },
+  { value: 21, suffix: '', label: 'Slash commands included' },
+  { value: 13, suffix: '', label: 'Free moderation tools' },
+  { value: 8, suffix: '', label: 'Premium security tools' },
   { value: 100, suffix: '%', label: 'Slash-native & SQLite backed' },
 ];
 
@@ -59,7 +59,7 @@ export const BOT_COMMANDS: BotCommand[] = [
     id: 'timeout',
     name: '/timeout',
     category: 'Moderation',
-    summary: 'Temporarily mute a member in minutes while recording the action in your log channel.',
+    summary: 'Temporarily mute a member in minutes (or lift it anytime with /untimeout) while logging the action.',
     permission: 'Moderate Members',
     cooldown: '2s per moderator',
     params: [
@@ -103,6 +103,29 @@ export const BOT_COMMANDS: BotCommand[] = [
     }),
   },
   {
+    id: 'badwords',
+    name: '/badwords',
+    category: 'Moderation',
+    summary: '[Premium] Add, remove, or list blocked words—automatically deletes offending messages in real time.',
+    permission: 'Administrator',
+    cooldown: '2s per admin',
+    params: [
+      { key: 'action', label: 'Action', defaultValue: 'Add word', placeholder: 'Add word / Remove word / List' },
+      { key: 'word', label: 'Word to block', defaultValue: 'scamlink', placeholder: 'Enter word' },
+    ],
+    hasSilentOption: false,
+    buildResponse: (values) => ({
+      embedTitle: 'Blocked Words Filter Updated',
+      embedBody: `Action "${values.action || 'Add word'}" applied for \`${values.word || 'scamlink'}\` in instant memory cache.`,
+      fields: [
+        { name: 'Action', value: values.action || 'Add word' },
+        { name: 'Target Word', value: `\`${values.word || 'scamlink'}\`` },
+        { name: 'Plan', value: 'White eyes Premium' },
+      ],
+      footerNote: 'Premium Feature · Zero-latency memory filter',
+    }),
+  },
+  {
     id: 'antispam',
     name: '/antispam',
     category: 'Moderation',
@@ -125,6 +148,28 @@ export const BOT_COMMANDS: BotCommand[] = [
     }),
   },
   {
+    id: 'lock',
+    name: '/lock',
+    category: 'Moderation',
+    summary: '[Premium] Instantly lock the current channel for @everyone during raids, or reopen it with /unlock.',
+    permission: 'Manage Channels',
+    cooldown: '2s per moderator',
+    params: [
+      { key: 'channel', label: 'Target channel', defaultValue: '#general', placeholder: '#channel' },
+    ],
+    hasSilentOption: false,
+    buildResponse: (values) => ({
+      embedTitle: `Channel Locked — ${values.channel || '#general'}`,
+      embedBody: `Send Messages permission disabled for @everyone in ${values.channel || '#general'}. Use /unlock to reopen.`,
+      fields: [
+        { name: 'Channel', value: values.channel || '#general' },
+        { name: 'Status', value: 'Locked (@everyone restricted)' },
+        { name: 'Plan', value: 'White eyes Premium' },
+      ],
+      footerNote: 'Premium Feature · Instant Raid Lockdown',
+    }),
+  },
+  {
     id: 'set_logs',
     name: '/set_logs',
     category: 'Audit',
@@ -140,7 +185,7 @@ export const BOT_COMMANDS: BotCommand[] = [
       embedBody: `All moderation and auto-security events will now be sent to ${values.channel || '#mod-logs'}.`,
       fields: [
         { name: 'Channel', value: values.channel || '#mod-logs' },
-        { name: 'Tracked Events', value: 'Clear, Warn, Kick, Ban, Timeout, Anti-Link, Anti-Spam' },
+        { name: 'Tracked Events', value: 'Clear, Warn, Kick, Ban, Unban, Timeout, Blocked Words, Anti-Link, Anti-Spam' },
         { name: 'Plan', value: 'White eyes Premium' },
       ],
       footerNote: 'Premium Feature · White eyes Security Logs',
@@ -163,33 +208,33 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'core',
     name: 'Free Core',
-    tagline: 'Essential moderation and auto-punish commands free for every server.',
+    tagline: '13 essential moderation and auto-punish tools free for every server.',
     monthlyPrice: '$0',
     annualPrice: '$0',
     unit: 'Free forever · Unlimited members',
     ctaLabel: 'Add white eyes to Discord',
     features: [
-      'Full access to /clear, /kick, /ban, and /timeout',
+      'Full access to /clear, /kick, /ban, /unban, /timeout & /untimeout',
+      'Channel /slowmode control + /botinfo & /help commands',
       'Persistent /warn, /warnings, and /unwarn system',
-      'Auto-punish at 3 warnings (timeout) & 5 warnings (ban)',
-      'Instant /botinfo and /help slash commands',
+      'Auto-punish at 3 warnings (1h timeout) & 5 warnings (ban)',
       'Community support via our official Discord server',
     ],
   },
   {
     id: 'studio',
     name: 'Premium Security',
-    tagline: 'Automated 24/7 protection, audit logs, welcome cards, and button panel.',
+    tagline: '8 automated 24/7 security tools, word filters, channel locks, logs, and panel.',
     monthlyPrice: '$2.99',
     annualPrice: '$25',
     unit: 'per server ($2.99/mo or $25/yr)',
     ctaLabel: 'Get Premium on Discord',
     features: [
-      'Everything in Free Core included',
-      'Auto Anti-Link (/antilink) & Anti-Spam (/antispam)',
-      'Private Staff Audit Logs (/set_logs)',
-      'Custom Welcome Cards (/set_welcome) & Button /panel',
-      'Priority support & remote server activation',
+      'Everything in Free Core (13 tools) included',
+      'Auto Anti-Link (/antilink), Anti-Spam (/antispam) & /badwords filter',
+      'Instant channel lockdown with /lock & /unlock',
+      'Private Staff Audit Logs (/set_logs) & Welcome Cards (/set_welcome)',
+      'Interactive Button /panel & priority remote activation',
     ],
   },
 ];
@@ -198,7 +243,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Which commands are free vs. Premium?',
     answer:
-      'All core moderation tools (/clear, /warn, /warnings, /unwarn, /kick, /ban, /timeout, /botinfo, /help) plus Auto-Punish on warnings are 100% free. Premium unlocks automated Anti-Link, Anti-Spam, Audit Logs, Welcome Cards, and the interactive /panel.',
+      'All 13 core moderation tools (/clear, /warn, /warnings, /unwarn, /kick, /ban, /unban, /timeout, /untimeout, /slowmode, /botinfo, /help) plus Auto-Punish on warnings are 100% free. Premium unlocks all 8 automated security tools: /antilink, /antispam, /badwords, /lock, /unlock, /set_logs, /set_welcome, and /panel.',
   },
   {
     question: 'How do I activate Premium on my server?',
@@ -208,7 +253,7 @@ export const FAQ_ITEMS = [
   {
     question: 'What permissions does white eyes need?',
     answer:
-      'Grant Manage Messages, Moderate Members, Kick Members, and Ban Members—and make sure the white eyes role is placed above regular member roles in Server Settings -> Roles.',
+      'Grant Manage Messages, Manage Channels, Moderate Members, Kick Members, and Ban Members—and make sure the white eyes role is placed above regular member roles in Server Settings -> Roles.',
   },
   {
     question: 'How is server data stored?',

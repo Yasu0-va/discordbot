@@ -1,4 +1,4 @@
-import { ArrowUpRight, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { BotIdentity, HERO_STATS } from '../data/botData';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -8,12 +8,12 @@ import heroImg from '../assets/images/hero_monolith_abstract_1796685087326.jpg';
 interface HeroProps {
   botIdentity: BotIdentity;
   onOpenInvite: () => void;
-  onOpenCustomize: () => void;
+  onOpenCustomize?: () => void;
 }
 
 const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-export function Hero({ botIdentity, onOpenInvite, onOpenCustomize }: HeroProps) {
+export function Hero({ botIdentity, onOpenInvite }: HeroProps) {
   return (
     <section id="top" className="border-b border-white/12 bg-[#050505] overflow-hidden">
       <div className="max-w-[1200px] mx-auto px-6 pt-12 pb-12 lg:pt-16 lg:pb-16">
@@ -96,15 +96,6 @@ export function Hero({ botIdentity, onOpenInvite, onOpenCustomize }: HeroProps) 
                 <span aria-hidden="true">·</span>
                 <span>Fresh launch</span>
               </div>
-
-              <button
-                type="button"
-                onClick={onOpenCustomize}
-                className="inline-flex items-center gap-1.5 text-neutral-200 hover:text-white underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Customize bot branding</span>
-              </button>
             </motion.div>
           </div>
 

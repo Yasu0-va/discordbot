@@ -5,21 +5,11 @@ import { BotIdentity, DEFAULT_BOT_IDENTITY } from '../data/botData';
 
 interface InviteModalProps {
   isOpen: boolean;
-  initialTier: 'core' | 'studio';
+  initialTier?: 'core' | 'studio';
   botIdentity: BotIdentity;
   onClose: () => void;
   onCheckout?: (plan: 'monthly' | 'annual') => void;
 }
-
-type Plan = 'core' | 'monthly' | 'annual';
-
-const PLAN_OPTIONS: Array<{ key: Plan; label: string }> = [
-  { key: 'core', label: 'Core (Free)' },
-  { key: 'monthly', label: 'Monthly ($2.99/mo)' },
-  { key: 'annual', label: 'Annual ($25/yr)' },
-];
-
-const toPlan = (tier: 'core' | 'studio'): Plan => (tier === 'studio' ? 'annual' : 'core');
 
 type PermissionPreset = 'moderator' | 'logging' | 'minimal';
 
@@ -30,12 +20,12 @@ const PRESET_PERMISSIONS: Record<
   moderator: {
     label: 'Recommended Moderator',
     scopeBitmask: '1099511720966',
-    description: 'Moderate Members (/timeout), Kick and Ban Members, Manage Messages (/antispam), and Send Messages (/set_logs).',
+    description: 'Moderate Members (/timeout), Kick and Ban Members, Manage Messages (/clear, /warn), and Send Messages.',
   },
   logging: {
-    label: 'Moderation & Logs Only',
+    label: 'Moderation & Basic Permissions',
     scopeBitmask: '1099511647234',
-    description: 'Moderate Members, Kick Members, and Embed Links in your configured /set_logs channel.',
+    description: 'Moderate Members, Kick Members, and Embed Links in your server channels.',
   },
   minimal: {
     label: 'Slash Commands Only',
@@ -46,20 +36,15 @@ const PRESET_PERMISSIONS: Record<
 
 const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-export function InviteModal({ isOpen, initialTier, botIdentity, onClose, onCheckout }: InviteModalProps) {
-  const [plan, setPlan] = useState<Plan>(toPlan(initialTier));
+export function InviteModal({ isOpen, botIdentity, onClose }: InviteModalProps) {
   const [preset, setPreset] = useState<PermissionPreset>('moderator');
   const [serverName, setServerName] = useState('');
   const [modules, setModules] = useState({
     moderation: true,
-    antispam: true,
-    logs: true,
+    warnings: true,
+    slowmode: true,
   });
   const [copiedUrl, setCopiedUrl] = useState(false);
-
-  useEffect(() => {
-    setPlan(toPlan(initialTier));
-  }, [initialTier, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,7 +58,7 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose, onCheck
   const inviteUrl = useMemo(() => {
     const bitmask = PRESET_PERMISSIONS[preset].scopeBitmask;
     const clientId = botIdentity.clientId.trim() || DEFAULT_BOT_IDENTITY.clientId;
-    return `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(clientId)}&permissions=${bitmask}&scope=bot%20applications.commands`;
+    return `https://discord.com{encodeURIComponent(clientId)}&permissions=${bitmask}&scope=bot%20applications.commands`;
   }, [preset, botIdentity.clientId]);
 
   const supportUrl = `https://${(botIdentity.supportInvite.trim() || DEFAULT_BOT_IDENTITY.supportInvite).replace(/^https?:\/\//, '')}`;
@@ -112,7 +97,7 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose, onCheck
           >
             <div className="flex items-start justify-between gap-4 pb-5 border-b border-white/12">
               <div>
-                <p className="text-xs text-neutral-400">Discord OAuth2 Setup</p>
+                <p className="text-xs text-neutral-400">Discord OAuth2 Setup · Core (Free)</p>
                 <h2 id="invite-modal-title" className="text-2xl font-bold text-white mt-1">
                   Add {botIdentity.name} to your server
                 </h2>
@@ -128,25 +113,14 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose, onCheck
             </div>
 
             <div className="mt-6 space-y-6">
-              <div>
-                <span className="block text-xs font-medium text-neutral-400 mb-2">
-                  Selected plan
-                </span>
-                <div className="grid grid-cols-3 border border-white/18 bg-[#050505] p-1 gap-1">
-                  {PLAN_OPTIONS.map((option) => (
-                    <button
-                      key={option.key}
-                      type="button"
-                      aria-pressed={plan === option.key}
-                      onClick={() => setPlan(option.key)}
-                      className={`py-2 px-2 text-xs font-semibold transition-colors cursor-pointer ${
-                        plan === option.key ? 'bg-white text-black' : 'text-neutral-300 hover:text-white'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
+              <div className="flex items-center justify-between border border-white/18 bg-[#050505] px-4 py-3">
+                <div>
+                  <span className="text-xs text-neutral-400 block">Selected Plan</span>
+                  <span className="text-sm font-semibold text-white">Core (Free Forever · 13 Tools)</span>
                 </div>
+                <span className="text-xs font-semibold px-2.5 py-1 bg-white text-black">
+                  $0 / Free
+                </span>
               </div>
 
               <label className="block">
@@ -196,13 +170,13 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose, onCheck
 
               <div>
                 <span className="block text-xs font-medium text-neutral-400 mb-2">
-                  Commands to enable on join
+                  Free tools included on join
                 </span>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { key: 'moderation' as const, label: '/timeout & /kick' },
-                    { key: 'antispam' as const, label: '/antispam' },
-                    { key: 'logs' as const, label: '/set_logs' },
+                    { key: 'moderation' as const, label: '/kick, /ban, /timeout' },
+                    { key: 'warnings' as const, label: '/warn & Auto-Punish' },
+                    { key: 'slowmode' as const, label: '/clear & /slowmode' },
                   ].map((mod) => {
                     const enabled = modules[mod.key];
                     return (
@@ -252,16 +226,6 @@ export function InviteModal({ isOpen, initialTier, botIdentity, onClose, onCheck
                     <ArrowUpRight className="w-4 h-4" />
                   </a>
                 </div>
-                {plan !== 'core' && onCheckout && (
-                  <button
-                    type="button"
-                    onClick={() => onCheckout(plan)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold border border-white text-white hover:bg-white hover:text-black transition-colors cursor-pointer min-h-[44px]"
-                  >
-                    <span>Continue to Checkout — {plan === 'annual' ? '$25/yr' : '$2.99/mo'}</span>
-                    <ArrowUpRight className="w-4 h-4" />
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={handleCopyUrl}
